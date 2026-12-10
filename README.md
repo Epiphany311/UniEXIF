@@ -3,7 +3,7 @@
 安卓本地 EXIF 预设批量写入工具。导入一套参数预设，之后每次选照片都按这套预设批量套用，默认覆盖原片；原图不可写时另存到相册。
 
 - 包名：`com.uniexif.editor`
-- 版本：1.0.1（versionCode 10001）
+- 版本：1.0.2（versionCode 10002）
 - minSdk 26 / targetSdk 34
 - 技术栈：Java 11 + Android View 层 + XML，零第三方依赖；EXIF 读写走框架 `android.media.ExifInterface`，预设持久化用 SharedPreferences + org.json
 
