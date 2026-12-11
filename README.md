@@ -1,11 +1,11 @@
 # UniEXIF
 
-安卓本地 EXIF 预设批量写入工具。导入一套参数预设，之后每次选照片都按这套预设批量套用，默认覆盖原片；原图不可写时另存到相册。
+安卓本地元数据预设批量写入工具。导入一套参数预设，之后每次选照片 / 视频都按这套预设批量套用，默认覆盖原片；原图不可写时另存到相册。
 
 - 包名：`com.uniexif.editor`
-- 版本：1.0.2（versionCode 10002）
+- 版本：1.1.0（versionCode 10100）
 - minSdk 26 / targetSdk 34
-- 技术栈：Java 11 + Android View 层 + XML，零第三方依赖；EXIF 读写走框架 `android.media.ExifInterface`，预设持久化用 SharedPreferences + org.json
+- 技术栈：Java 11 + Android View 层 + XML，零第三方依赖；照片 EXIF 走框架 `android.media.ExifInterface`，视频按 ISO 14496 box 结构直接改写容器元数据；预设持久化用 SharedPreferences + org.json
 
 ## 功能
 
@@ -18,8 +18,8 @@
 
 ### 套用页
 - 选择当前生效预设（点击预设条切换）
-- 系统 Photo Picker / 相册 / SAF 多选照片，支持 JPEG、PNG、WebP、HEIC/HEIF；列表展示缩略图与现有 EXIF 摘要，可单张移除
-- 批量导出：按原格式写入预设参数 → 优先回写覆盖原 URI；原图只读/不可写时回退另存到 `Pictures/UniEXIF/`，写入后补齐时间/大小元数据、解除待处理标记并触发媒体扫描，确保新图进入相册
+- 系统 Photo Picker / 相册 / SAF 多选，照片支持 JPEG、PNG、WebP，视频支持 MP4、MOV、3GP；列表展示缩略图与现有元数据摘要，可单张移除
+- 批量导出：照片按原格式写入 EXIF，视频改写容器元数据；优先回写覆盖原 URI；只读 / 不可写时回退另存——照片到 `Pictures/UniEXIF/`，视频到 `Movies/UniEXIF/`，写入后补齐时间 / 大小元数据、解除待处理标记并触发媒体扫描，确保进入相册
 - 结果统计成功 / 失败张数
 
 ### 留言板
@@ -40,13 +40,19 @@
 - 隐私：统计只记匿名 UUID + 版本 + 机型，不读通讯录/短信；日志只含崩溃栈与设备型号。
 - 安全边界：私人令牌随客户端分发，反编译可提取；仓库保持私有，发现被刷可在 Gitee 吊销并重建令牌后重新出包。
 
-## 写入的标准 EXIF 标签
+## 写入的标准标签
 
+### 照片（EXIF）
 `Make`、`Model`、`LensMake`、`LensModel`、`FocalLength`、`FNumber`、`ISOSpeedRatings`、`ExposureTime`、`DateTimeOriginal`、`DateTime`。
 
 - 留空的字段跳过不写。
 - 数值自动转 EXIF 有理数（如 `1.8` → `180/100`）；快门写成 `1/230` 形式原样保留。
 - 私有徕卡/小米厂商标签（MakerNote 内私有字段）不在标准写入范围，本版本不处理。
+
+### 视频（MP4/MOV 容器）
+- 机型：ilst `©mod`（品牌并入机型字符串）；日期：ilst `©day`；创建时间：`mvhd` creation time。
+- 仅改容器层元数据，样本表（stbl）与轨道信息原样保留；光圈、快门、ISO、焦段不在视频写入范围。
+- 编码 H.264 / HEVC 走同一容器路径；MKV / 3G2 等其他容器另案评估。
 
 ## 诊断
 
@@ -55,9 +61,10 @@
 
 ## 边界与限制
 
-- 选取支持 JPEG、PNG、WebP、HEIC/HEIF；PNG/WebP 的 EXIF 写入受格式本身限制，框架不支持的字段会跳过并计入失败张数。
+- 照片选取支持 JPEG、PNG、WebP（HEIC/HEIF 框架只读不写，不在可写范围）；PNG/WebP 的 EXIF 写入受格式本身限制，框架不支持的字段会跳过并计入失败张数。
+- 视频支持 MP4、MOV、3GP；部分下载视频容器结构非标时可能写入失败并计入失败张数。
 - 输出走 MediaStore 公共目录，不在应用私有目录留存成品。
-- 不申请相册全量读取权限；照片通过系统文件选择器授权读取。
+- 不申请相册全量读取权限；媒体通过系统文件选择器授权读取。
 
 ## 编译链
 
